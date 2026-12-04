@@ -1,0 +1,72 @@
+<div class="login">
+  <section class="panel-marca">
+    <div class="marca"><i class="bi bi-mortarboard-fill"></i> EduGestión</div>
+    <div>
+      <h1>Gestión académica centralizada y segura</h1>
+      <p>Usuarios, cursos, matrículas y notas en un solo lugar, con acceso según tu rol.</p>
+      <ul>
+        <li><i class="bi bi-shield-lock"></i> Autenticación con JWT</li>
+        <li><i class="bi bi-signpost-split"></i> Navegación protegida por roles</li>
+        <li><i class="bi bi-cloud-arrow-up"></i> Datos en tiempo real desde la API REST</li>
+      </ul>
+    </div>
+    <small>Instituto · Periodo académico 2026-II</small>
+  </section>
+
+  <section class="panel-form">
+    <form class="tarjeta" [formGroup]="form" (ngSubmit)="ingresar()" novalidate>
+      <h2 class="h3 fw-bold mb-1">Iniciar sesión</h2>
+      <p class="text-secondary mb-4">Ingresa con tu correo institucional.</p>
+
+      @if (motivo() === 'expirada') {
+        <div class="alert alert-warning d-flex gap-2 py-2"><i class="bi bi-clock-history"></i> Tu sesión expiró. Vuelve a ingresar.</div>
+      } @else if (motivo() === 'invalida') {
+        <div class="alert alert-danger d-flex gap-2 py-2"><i class="bi bi-shield-x"></i> Tu sesión no es válida. Vuelve a ingresar.</div>
+      } @else if (returnUrl()) {
+        <div class="alert alert-info d-flex gap-2 py-2"><i class="bi bi-lock"></i> Inicia sesión para continuar.</div>
+      }
+
+      @if (error()) {
+        <div class="alert alert-danger d-flex gap-2 py-2" role="alert"><i class="bi bi-x-octagon"></i> {{ error() }}</div>
+      }
+
+      <div class="mb-3">
+        <label for="email" class="form-label">Correo</label>
+        <div class="input-group">
+          <span class="input-group-text"><i class="bi bi-envelope"></i></span>
+          <input id="email" type="email" class="form-control" formControlName="email" placeholder="nombre@edugestion.pe" autocomplete="username">
+        </div>
+        <app-error-campo [control]="form.controls.email" etiqueta="El correo" />
+      </div>
+
+      <div class="mb-4">
+        <label for="password" class="form-label">Contraseña</label>
+        <div class="input-group">
+          <span class="input-group-text"><i class="bi bi-key"></i></span>
+          <input id="password" [type]="verPassword() ? 'text' : 'password'" class="form-control" formControlName="password" autocomplete="current-password">
+          <button type="button" class="btn btn-outline-secondary" (click)="verPassword.set(!verPassword())"
+                  [attr.aria-label]="verPassword() ? 'Ocultar contraseña' : 'Mostrar contraseña'">
+            <i class="bi" [class.bi-eye]="!verPassword()" [class.bi-eye-slash]="verPassword()"></i>
+          </button>
+        </div>
+        <app-error-campo [control]="form.controls.password" etiqueta="La contraseña" />
+      </div>
+
+      <button type="submit" class="btn btn-primary w-100 py-2 fw-semibold" [disabled]="enviando()">
+        @if (enviando()) { <span class="spinner-border spinner-border-sm me-2"></span>Validando... }
+        @else { <i class="bi bi-box-arrow-in-right me-2"></i>Ingresar }
+      </button>
+
+      <div class="demo mt-4">
+        <p class="small text-secondary mb-2">Cuentas de demostración:</p>
+        <div class="d-flex flex-wrap gap-2">
+          @for (cuenta of cuentasDemo; track cuenta.rol) {
+            <button type="button" class="btn btn-sm btn-outline-secondary" (click)="usarCuenta(cuenta)">
+              <i class="bi {{ cuenta.rol | rol:'icono' }} me-1"></i>{{ cuenta.rol | rol }}
+            </button>
+          }
+        </div>
+      </div>
+    </form>
+  </section>
+</div>

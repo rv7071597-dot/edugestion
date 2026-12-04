@@ -1,0 +1,107 @@
+<app-encabezado-pagina [titulo]="esEdicion() ? 'Editar usuario' : 'Nuevo usuario'"
+                       [subtitulo]="esEdicion() ? 'Actualiza los datos del usuario' : 'Registra un administrador, docente o estudiante'"
+                       icono="bi-person-vcard"
+                       [migas]="[{ texto: 'Inicio', ruta: '/app/dashboard' }, { texto: 'Usuarios', ruta: '/app/admin/usuarios' }, { texto: esEdicion() ? 'Editar' : 'Nuevo' }]" />
+
+@if (cargando()) {
+  <app-cargando />
+} @else {
+  <form class="card border-0 shadow-sm" [formGroup]="form" (ngSubmit)="guardar()" novalidate>
+    <div class="card-body p-4">
+      @if (error()) { <div class="alert alert-danger py-2"><i class="bi bi-x-octagon me-2"></i>{{ error() }}</div> }
+
+      <h2 class="h6 fw-bold text-secondary text-uppercase mb-3">Datos de acceso</h2>
+      <div class="row g-3 mb-4">
+        <div class="col-md-4">
+          <label class="form-label" for="idRol">Rol *</label>
+          <select id="idRol" class="form-select" formControlName="idRol">
+            <option [ngValue]="0" disabled>Selecciona un rol</option>
+            @for (r of roles(); track r.idRol) { <option [ngValue]="r.idRol">{{ r.nombreRol | rol }}</option> }
+          </select>
+          @if (esEdicion()) { <div class="form-text">El rol no se puede cambiar.</div> }
+          <app-error-campo [control]="c.idRol" etiqueta="El rol" />
+        </div>
+        <div class="col-md-4">
+          <label class="form-label" for="email">Correo *</label>
+          <input id="email" type="email" class="form-control" formControlName="email" placeholder="nombre@edugestion.pe">
+          <app-error-campo [control]="c.email" etiqueta="El correo" />
+        </div>
+        <div class="col-md-4">
+          <label class="form-label" for="password">Contraseña {{ esEdicion() ? '(opcional)' : '*' }}</label>
+          <input id="password" type="password" class="form-control" formControlName="password" autocomplete="new-password"
+                 [placeholder]="esEdicion() ? 'Déjala vacía para no cambiarla' : 'Mín. 8, una mayúscula y un número'">
+          <app-error-campo [control]="c.password" etiqueta="La contraseña" />
+        </div>
+      </div>
+
+      <h2 class="h6 fw-bold text-secondary text-uppercase mb-3">Datos personales</h2>
+      <div class="row g-3 mb-4">
+        <div class="col-md-3">
+          <label class="form-label" for="dni">DNI *</label>
+          <input id="dni" class="form-control" formControlName="dni" appSoloNumeros [maxDigitos]="8">
+          <app-error-campo [control]="c.dni" etiqueta="El DNI" />
+        </div>
+        <div class="col-md-4">
+          <label class="form-label" for="nombre">Nombres *</label>
+          <input id="nombre" class="form-control" formControlName="nombre">
+          <app-error-campo [control]="c.nombre" etiqueta="El nombre" />
+        </div>
+        <div class="col-md-5">
+          <label class="form-label" for="apellido">Apellidos *</label>
+          <input id="apellido" class="form-control" formControlName="apellido">
+          <app-error-campo [control]="c.apellido" etiqueta="El apellido" />
+        </div>
+        <div class="col-md-3">
+          <label class="form-label" for="estado">Estado</label>
+          <select id="estado" class="form-select" formControlName="estado">
+            <option [ngValue]="1">Activo</option>
+            <option [ngValue]="0">Inactivo (no puede iniciar sesión)</option>
+          </select>
+        </div>
+        @if (rolSeleccionado() && rolSeleccionado() !== 'ADMIN') {
+          <div class="col-md-3">
+            <label class="form-label" for="telefono">Celular</label>
+            <input id="telefono" class="form-control" formControlName="telefono" appSoloNumeros [maxDigitos]="9" placeholder="9XXXXXXXX">
+            <app-error-campo [control]="c.telefono" etiqueta="El celular" />
+          </div>
+        }
+      </div>
+
+      @if (rolSeleccionado() === 'DOCENTE') {
+        <h2 class="h6 fw-bold text-secondary text-uppercase mb-3"><i class="bi bi-person-workspace me-1"></i>Perfil de docente</h2>
+        <div class="row g-3 mb-4">
+          <div class="col-md-6">
+            <label class="form-label" for="especialidad">Especialidad</label>
+            <input id="especialidad" class="form-control" formControlName="especialidad" placeholder="Ej. Desarrollo Web">
+          </div>
+          <div class="col-md-6">
+            <label class="form-label" for="gradoAcademico">Grado académico</label>
+            <input id="gradoAcademico" class="form-control" formControlName="gradoAcademico" placeholder="Ej. Magíster en Ingeniería de Software">
+          </div>
+        </div>
+      }
+
+      @if (rolSeleccionado() === 'ALUMNO') {
+        <h2 class="h6 fw-bold text-secondary text-uppercase mb-3"><i class="bi bi-mortarboard me-1"></i>Perfil de estudiante</h2>
+        <div class="row g-3 mb-4">
+          <div class="col-md-4">
+            <label class="form-label" for="fechaNacimiento">Fecha de nacimiento</label>
+            <input id="fechaNacimiento" type="date" class="form-control" formControlName="fechaNacimiento">
+            <app-error-campo [control]="c.fechaNacimiento" etiqueta="La fecha" />
+          </div>
+          <div class="col-md-4">
+            <label class="form-label" for="dniApoderado">DNI del apoderado</label>
+            <input id="dniApoderado" class="form-control" formControlName="dniApoderado" appSoloNumeros [maxDigitos]="8">
+            <app-error-campo [control]="c.dniApoderado" etiqueta="El DNI del apoderado" />
+          </div>
+        </div>
+      }
+    </div>
+    <div class="card-footer bg-transparent d-flex justify-content-end gap-2 p-3">
+      <a routerLink="/app/admin/usuarios" class="btn btn-outline-secondary">Cancelar</a>
+      <button type="submit" class="btn btn-primary" [disabled]="guardando()">
+        @if (guardando()) { <span class="spinner-border spinner-border-sm me-1"></span> } <i class="bi bi-check-lg me-1"></i>Guardar
+      </button>
+    </div>
+  </form>
+}

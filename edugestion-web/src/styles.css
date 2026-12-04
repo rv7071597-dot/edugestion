@@ -1,0 +1,65 @@
+/* Estilos globales de EduGestión (Bootstrap 5 + Bootstrap Icons se cargan antes, en angular.json) */
+:root {
+  --edu-primario: #2b5fd9;
+  --edu-primario-suave: #e8effd;
+  --edu-oscuro: #14213d;
+  --edu-fondo: #f4f6fb;
+  --bs-primary: #2b5fd9;
+  --bs-primary-rgb: 43, 95, 217;
+  --bs-link-color: #2b5fd9;
+  --bs-link-color-rgb: 43, 95, 217;
+  --bs-body-font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+}
+
+body {
+  background: var(--edu-fondo);
+}
+
+.btn-primary {
+  --bs-btn-bg: #2b5fd9;
+  --bs-btn-border-color: #2b5fd9;
+  --bs-btn-hover-bg: #224dbb;
+  --bs-btn-hover-border-color: #224dbb;
+  --bs-btn-active-bg: #1d43a3;
+}
+
+.card {
+  border-radius: 16px;
+}
+
+.table > :not(caption) > * > * {
+  padding: 0.75rem 0.9rem;
+}
+
+.table thead th {
+  color: #5b6b82;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.avatar {
+  display: inline-grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: var(--edu-primario-suave);
+  color: var(--edu-primario);
+  font-size: 0.85rem;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+/* Directiva appNotaColor */
+.nota { font-weight: 700; font-variant-numeric: tabular-nums; }
+.nota-aprobada { color: #198754; }
+.nota-riesgo { color: #b7791f; }
+.nota-desaprobada { color: #dc3545; }
+.nota-vacia { color: #9aa5b5; font-weight: 500; }
+
+.form-label { font-weight: 600; font-size: 0.9rem; }
+
+.ng-touched.ng-invalid:not(form):not(fieldset) { border-color: var(--bs-form-invalid-border-color); }

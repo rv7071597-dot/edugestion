@@ -1,0 +1,56 @@
+<div class="layout" [class.menu-abierto]="menuAbierto()">
+  <aside class="sidebar">
+    <a class="marca" routerLink="/app/dashboard">
+      <span class="logo"><i class="bi bi-mortarboard-fill"></i></span>
+      <span>
+        <strong>EduGestión</strong>
+        <small>Gestión académica</small>
+      </span>
+    </a>
+
+    @if (auth.usuario(); as u) {
+      <div class="usuario">
+        <span class="avatar">{{ u.nombre + ' ' + u.apellido | iniciales }}</span>
+        <div class="min-w-0">
+          <div class="nombre text-truncate">{{ u.nombre }} {{ u.apellido }}</div>
+          <span class="badge rounded-pill {{ u.rol | rol:'clase' }}"><i class="bi {{ u.rol | rol:'icono' }} me-1"></i>{{ u.rol | rol }}</span>
+        </div>
+      </div>
+    }
+
+    <nav class="menu" aria-label="Menú principal">
+      @for (item of menu; track item.ruta) {
+        <a *appTieneRol="item.roles" [routerLink]="item.ruta" routerLinkActive="activo">
+          <i class="bi {{ item.icono }}"></i><span>{{ item.texto }}</span>
+        </a>
+      }
+    </nav>
+
+    <button type="button" class="salir" (click)="salir()">
+      <i class="bi bi-box-arrow-left"></i><span>Cerrar sesión</span>
+    </button>
+  </aside>
+
+  <div class="fondo-menu" (click)="menuAbierto.set(false)"></div>
+
+  <div class="contenido">
+    <header class="barra-superior">
+      <button type="button" class="btn btn-light d-lg-none" aria-label="Abrir menú" (click)="menuAbierto.set(true)">
+        <i class="bi bi-list fs-5"></i>
+      </button>
+      <span class="text-secondary small d-none d-md-inline">
+        <i class="bi bi-calendar3 me-1"></i>Periodo académico 2026-II
+      </span>
+      <div class="ms-auto d-flex align-items-center gap-3">
+        <span class="sesion small" [class.text-danger]="auth.minutosRestantes() < 10" title="Tiempo restante del token JWT">
+          <i class="bi bi-shield-check me-1"></i>Sesión: {{ auth.minutosRestantes() }} min
+        </span>
+        <a routerLink="/app/perfil" class="avatar text-decoration-none" title="Mi perfil">{{ auth.nombreCompleto() | iniciales }}</a>
+      </div>
+    </header>
+
+    <main class="pagina">
+      <router-outlet />
+    </main>
+  </div>
+</div>
