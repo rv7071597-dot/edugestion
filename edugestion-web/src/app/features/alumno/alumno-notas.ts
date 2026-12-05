@@ -1,6 +1,6 @@
 import { Component, inject } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { MAX_NOTAS } from '../../core/models';
+import { PLAN_EVALUACION } from '../../core/models';
 import { NotaService } from '../../core/services/entidades.service';
 import { SHARED } from '../../shared';
 
@@ -17,18 +17,17 @@ import { SHARED } from '../../shared';
           <div class="table-responsive">
             <table class="table align-middle mb-0">
               <thead>
-                <tr><th>Curso</th>@for (i of columnas; track i) { <th class="text-center">Evaluación {{ i + 1 }}</th> }<th class="text-end">Promedio</th><th>Estado</th></tr>
+                <tr><th>Curso</th>@for (e of plan; track e.nombre) { <th class="text-center">{{ e.nombre }}<div class="small text-secondary fw-normal">{{ e.ponderacion }}%</div></th> }<th class="text-end">Promedio</th><th>Estado</th></tr>
               </thead>
               <tbody>
                 @for (c of d.cursos; track c.idCurso) {
                   <tr>
                     <td><a [routerLink]="['/app/alumno/cursos', c.idCurso]" class="fw-semibold text-decoration-none">{{ c.nombre }}</a></td>
-                    @for (i of columnas; track i) {
+                    @for (ev of c.evaluaciones; track ev.orden) {
                       <td class="text-center">
-                        @if (c.notas[i]; as n) {
-                          <span [appNotaColor]="n.calificacion">{{ n.calificacion | calificacion }}</span>
-                          <div class="small text-secondary">{{ n.ponderacion }}%</div>
-                        } @else { <span class="text-secondary">—</span> }
+                        @if (ev.estado === 'CALIFICADA') {
+                          <span [appNotaColor]="ev.calificacion">{{ ev.calificacion | calificacion }}</span>
+                        } @else { <span class="badge text-bg-warning"><i class="bi bi-hourglass-split me-1"></i>Pendiente</span> }
                       </td>
                     }
                     <td class="text-end fs-5"><span [appNotaColor]="c.promedio">{{ c.promedio | calificacion }}</span></td>
@@ -38,7 +37,7 @@ import { SHARED } from '../../shared';
               </tbody>
               <tfoot>
                 <tr class="table-light">
-                  <th [attr.colspan]="columnas.length + 1">Promedio general</th>
+                  <th [attr.colspan]="plan.length + 1">Promedio general</th>
                   <th class="text-end fs-4"><span [appNotaColor]="d.promedioGeneral">{{ d.promedioGeneral | calificacion }}</span></th>
                   <th></th>
                 </tr>
@@ -51,6 +50,7 @@ import { SHARED } from '../../shared';
   `
 })
 export class AlumnoNotas {
-  protected readonly columnas = Array.from({ length: MAX_NOTAS }, (_, i) => i);
+  /** Encabezados: las 3 evaluaciones del plan del curso. */
+  protected readonly plan = PLAN_EVALUACION;
   protected readonly datos = toSignal(inject(NotaService).misNotas());
 }

@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import { evaluacionesConEstado } from '../../shared/plan-evaluacion.js';
 import { pool } from '../../config/db.js';
 import { config } from '../../config/env.js';
 import { permitirRoles } from '../../middlewares/auth.middleware.js';
@@ -74,9 +75,12 @@ export class CursoRepository extends BaseRepository {
       const alumno = filaACamel(fila);
       const suyas = notas.filter(n => n.id_alumno === fila.id_alumno).map(filaACamel);
       const promedio = promedioPonderado(suyas);
+      const evaluaciones = evaluacionesConEstado(suyas);
       return {
         ...alumno,
         notas: suyas,
+        evaluaciones,
+        pendientes: evaluaciones.filter(e => e.estado === 'PENDIENTE').length,
         promedio,
         estadoAcademico: promedio === null ? 'SIN_NOTAS' : promedio >= config.notaMinima ? 'APROBADO' : 'DESAPROBADO'
       };

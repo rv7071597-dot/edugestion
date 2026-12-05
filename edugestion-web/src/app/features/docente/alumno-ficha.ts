@@ -40,9 +40,13 @@ import { SHARED } from '../../shared';
                 <table class="table table-sm mb-0">
                   <thead><tr><th>Evaluación</th><th class="text-end">Peso</th><th class="text-end">Nota</th></tr></thead>
                   <tbody>
-                    @for (n of c.notas; track n.idNota) {
-                      <tr><td>{{ n.nombreEvaluacion }}</td><td class="text-end">{{ n.ponderacion }}%</td><td class="text-end"><span [appNotaColor]="n.calificacion">{{ n.calificacion | calificacion }}</span></td></tr>
-                    } @empty { <tr><td colspan="3" class="text-secondary small">Sin evaluaciones registradas</td></tr> }
+                    @for (ev of c.evaluaciones; track ev.orden) {
+                      <tr>
+                        <td>{{ ev.nombre }}</td>
+                        <td class="text-end">{{ ev.ponderacion }}%</td>
+                        <td class="text-end">@if (ev.estado === 'CALIFICADA') { <span [appNotaColor]="ev.calificacion">{{ ev.calificacion | calificacion }}</span> } @else { <span class="badge text-bg-warning"><i class="bi bi-hourglass-split me-1"></i>Pendiente</span> }</td>
+                      </tr>
+                    }
                     <tr class="table-light"><th colspan="2">Promedio ponderado</th><th class="text-end"><span [appNotaColor]="c.promedio">{{ c.promedio | calificacion }}</span></th></tr>
                   </tbody>
                 </table>

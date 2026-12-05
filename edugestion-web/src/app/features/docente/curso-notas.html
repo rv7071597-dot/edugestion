@@ -5,16 +5,16 @@
   <div class="row g-3 mb-3">
     <div class="col-4"><app-tarjeta-indicador titulo="Aprobados" [valor]="resumen().aprobados" icono="bi-check-circle" color="success" /></div>
     <div class="col-4"><app-tarjeta-indicador titulo="Desaprobados" [valor]="resumen().desaprobados" icono="bi-x-circle" color="danger" /></div>
-    <div class="col-4"><app-tarjeta-indicador titulo="Con notas pendientes" [valor]="resumen().pendientes" icono="bi-hourglass-split" color="warning" /></div>
+    <div class="col-4"><app-tarjeta-indicador titulo="Evaluaciones por calificar" [valor]="resumen().pendientes" icono="bi-hourglass-split" color="warning" [detalle]="resumen().alumnosPendientes + ' alumno(s) con pendientes'" /></div>
   </div>
 
   <div class="card border-0 shadow-sm">
     <div class="card-body">
-      <p class="small text-secondary"><i class="bi bi-info-circle me-1"></i>Máximo {{ maxNotas }} evaluaciones por alumno. El promedio es ponderado y la nota mínima aprobatoria es 13. Haz clic en una nota para editarla.</p>
+      <p class="small text-secondary"><i class="bi bi-info-circle me-1"></i>Plan del curso: <strong>Evaluación parcial 1 (30 %)</strong>, <strong>Evaluación parcial 2 (30 %)</strong> y <strong>Evaluación final (40 %)</strong>. Las evaluaciones sin nota aparecen como <span class="badge text-bg-warning">Pendiente</span>: haz clic para calificarlas o en una nota para editarla. Nota mínima aprobatoria: 13.</p>
       @if (alumnos(); as lista) {
         <div class="table-responsive">
           <table class="table align-middle mb-0">
-            <thead><tr><th>Alumno</th><th>Evaluaciones</th><th class="text-end">Promedio</th><th>Estado</th><th class="text-end">Acción</th></tr></thead>
+            <thead><tr><th>Alumno</th><th>Evaluaciones</th><th class="text-end">Promedio</th><th>Estado</th><th class="text-center">Avance</th></tr></thead>
             <tbody>
               @for (a of lista; track a.idAlumno) {
                 <tr>
@@ -24,22 +24,29 @@
                   </td>
                   <td>
                     <div class="d-flex flex-wrap gap-2">
-                      @for (n of a.notas; track n.idNota) {
-                        <button type="button" class="btn btn-sm btn-light border nota-chip" (click)="abrirEdicion(a, n)" [title]="'Editar ' + n.nombreEvaluacion">
-                          <span class="d-block small text-secondary text-truncate">{{ n.nombreEvaluacion }} · {{ n.ponderacion }}%</span>
-                          <span [appNotaColor]="n.calificacion">{{ n.calificacion | calificacion }}</span>
-                        </button>
+                      @for (ev of a.evaluaciones; track ev.orden) {
+                        @if (ev.estado === 'CALIFICADA') {
+                          <button type="button" class="btn btn-sm btn-light border nota-chip" (click)="abrirEvaluacion(a, ev)" [title]="'Editar ' + ev.nombre">
+                            <span class="d-block small text-secondary text-truncate">{{ ev.nombre }} · {{ ev.ponderacion }}%</span>
+                            <span [appNotaColor]="ev.calificacion">{{ ev.calificacion | calificacion }}</span>
+                          </button>
+                        } @else {
+                          <button type="button" class="btn btn-sm btn-outline-warning nota-chip evaluacion-pendiente" (click)="abrirEvaluacion(a, ev)" [title]="'Calificar ' + ev.nombre">
+                            <span class="d-block small text-secondary text-truncate">{{ ev.nombre }} · {{ ev.ponderacion }}%</span>
+                            <span class="fw-semibold text-warning-emphasis"><i class="bi bi-hourglass-split me-1"></i>Pendiente · Calificar</span>
+                          </button>
+                        }
                       }
-                      @if (!a.notas.length) { <span class="small text-secondary">Sin evaluaciones</span> }
                     </div>
                   </td>
                   <td class="text-end fs-5"><span [appNotaColor]="a.promedio">{{ a.promedio | calificacion }}</span></td>
                   <td><span class="badge {{ a.estadoAcademico | estadoAcademico:'clase' }}">{{ a.estadoAcademico | estadoAcademico }}</span></td>
-                  <td class="text-end text-nowrap">
-                    <button type="button" class="btn btn-sm btn-primary" (click)="abrirNueva(a)" [disabled]="a.notas.length >= maxNotas"
-                            [title]="a.notas.length >= maxNotas ? 'Ya tiene las 3 notas' : 'Registrar nota'">
-                      <i class="bi bi-plus-lg me-1"></i>Nota {{ a.notas.length }}/{{ maxNotas }}
-                    </button>
+                  <td class="text-center text-nowrap">
+                    @if (a.pendientes) {
+                      <span class="badge text-bg-warning" [title]="a.pendientes + ' pendiente(s)'">{{ maxNotas - a.pendientes }}/{{ maxNotas }}</span>
+                    } @else {
+                      <span class="badge text-bg-success" title="Todas calificadas"><i class="bi bi-check2-all me-1"></i>{{ maxNotas }}/{{ maxNotas }}</span>
+                    }
                   </td>
                 </tr>
               } @empty {
@@ -62,32 +69,30 @@
     <div class="modal-dialog modal-dialog-centered">
       <form class="modal-content border-0 rounded-4" [formGroup]="form" (ngSubmit)="guardar()" novalidate>
         <div class="modal-header">
-          <h2 class="modal-title h5 fw-bold" id="titulo-nota">{{ notaActiva() ? 'Editar nota' : 'Registrar nota' }}</h2>
+          <h2 class="modal-title h5 fw-bold" id="titulo-nota">{{ notaActiva() ? 'Editar nota' : 'Calificar evaluación' }}</h2>
           <button type="button" class="btn-close" aria-label="Cerrar" (click)="cerrar()"></button>
         </div>
         <div class="modal-body">
           <p class="mb-3"><i class="bi bi-person me-1"></i><strong>{{ alumno | nombreCompleto }}</strong>
-            <span class="text-secondary"> · {{ alumno.notas.length }} de {{ maxNotas }} evaluaciones</span></p>
+            <span class="text-secondary"> · {{ maxNotas - alumno.pendientes }} de {{ maxNotas }} evaluaciones calificadas</span></p>
           @if (errorForm()) { <div class="alert alert-danger py-2 small">{{ errorForm() }}</div> }
-          <div class="mb-3">
-            <label class="form-label" for="nombreEvaluacion">Evaluación *</label>
-            <input id="nombreEvaluacion" class="form-control" formControlName="nombreEvaluacion" list="lista-evaluaciones">
-            <datalist id="lista-evaluaciones">@for (e of evaluaciones; track e) { <option [value]="e"></option> }</datalist>
-            <app-error-campo [control]="form.controls.nombreEvaluacion" etiqueta="El nombre de la evaluación" />
-          </div>
-          <div class="row g-3">
-            <div class="col-6">
-              <label class="form-label" for="calificacion">Calificación (0–20) *</label>
-              <input id="calificacion" type="number" class="form-control form-control-lg" formControlName="calificacion" min="0" max="20" step="0.5">
-              <app-error-campo [control]="form.controls.calificacion" etiqueta="La calificación" />
+          @if (evaluacionActiva(); as ev) {
+            <div class="row g-3">
+              <div class="col-8">
+                <label class="form-label" for="nombreEvaluacion">Evaluación</label>
+                <input id="nombreEvaluacion" class="form-control bg-body-tertiary" [value]="ev.nombre" readonly tabindex="-1">
+              </div>
+              <div class="col-4">
+                <label class="form-label" for="ponderacion">Ponderación</label>
+                <input id="ponderacion" class="form-control bg-body-tertiary" [value]="ev.ponderacion + ' %'" readonly tabindex="-1">
+              </div>
+              <div class="col-12">
+                <label class="form-label" for="calificacion">Calificación (0–20) *</label>
+                <input id="calificacion" type="number" class="form-control form-control-lg" formControlName="calificacion" min="0" max="20" step="0.5">
+                <app-error-campo [control]="form.controls.calificacion" etiqueta="La calificación" />
+              </div>
             </div>
-            <div class="col-6">
-              <label class="form-label" for="ponderacion">Ponderación (%) *</label>
-              <input id="ponderacion" type="number" class="form-control form-control-lg" formControlName="ponderacion" min="1" max="100">
-              <div class="form-text">Disponible: {{ ponderacionDisponible() }} %</div>
-              <app-error-campo [control]="form.controls.ponderacion" etiqueta="La ponderación" />
-            </div>
-          </div>
+          }
         </div>
         <div class="modal-footer">
           @if (notaActiva()) {

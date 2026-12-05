@@ -18,7 +18,7 @@ npm start            # ng serve → http://localhost:4200
 | Comando | Qué hace |
 |---|---|
 | `npm run build` | Compila para producción en `dist/edugestion-web` |
-| `npm test` | 18 pruebas unitarias (guards, interceptores, AuthService, servicios, pipes y directivas) |
+| `npm test` | 19 pruebas unitarias (guards, interceptores, AuthService, servicios, plan de evaluación, pipes y directivas) |
 
 La URL de la API se cambia en `src/app/core/config/api.config.ts` (token `API_URL`).
 

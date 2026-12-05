@@ -3,6 +3,7 @@ import { pool } from '../../config/db.js';
 import { permitirRoles } from '../../middlewares/auth.middleware.js';
 import { alumnoLlevaCurso, verificarAccesoCurso } from '../../shared/acceso.js';
 import { BaseRepository } from '../../shared/base.repository.js';
+import { PLAN_EVALUACION, buscarEvaluacion } from '../../shared/plan-evaluacion.js';
 import { asyncHandler } from '../../utils/async-handler.js';
 import { NoEncontradoError, ReglaNegocioError } from '../../utils/errores.js';
 import { promedioPonderado } from '../../utils/mapeo.js';
@@ -40,6 +41,16 @@ export class NotaRepository extends BaseRepository {
     return 'c.nombre, u.apellido, t.fecha_registro, t.id_nota';
   }
 
+  /** ¿El alumno ya tiene nota en esa evaluación del curso? */
+  async evaluacionRegistrada(idAlumno, idCurso, nombreEvaluacion, excluirIdNota = 0) {
+    const [[fila]] = await pool.query(
+      `SELECT COUNT(*) AS total FROM nota_curso
+        WHERE id_alumno = ? AND id_curso = ? AND LOWER(TRIM(nombre_evaluacion)) = LOWER(TRIM(?)) AND id_nota <> ?`,
+      [idAlumno, idCurso, nombreEvaluacion, excluirIdNota]
+    );
+    return Number(fila.total) > 0;
+  }
+
   async resumenAlumnoCurso(idAlumno, idCurso, excluirIdNota = 0) {
     const [[fila]] = await pool.query(
       `SELECT COUNT(*) AS total, COALESCE(SUM(ponderacion), 0) AS pesos
@@ -57,15 +68,33 @@ const esquemaNota = {
   idAlumno: { requerido: true, tipo: 'entero', min: 1, etiqueta: 'El alumno' },
   nombreEvaluacion: { requerido: true, tipo: 'texto', longitudMin: 3, longitudMax: 100, etiqueta: 'El nombre de la evaluación' },
   calificacion: { requerido: true, tipo: 'numero', min: 0, max: 20, etiqueta: 'La calificación' },
-  ponderacion: { requerido: true, tipo: 'numero', min: 1, max: 100, etiqueta: 'La ponderación' }
+  // Opcional: la ponderación la fija el plan de evaluación
+  ponderacion: { tipo: 'numero', min: 1, max: 100, etiqueta: 'La ponderación' }
 };
 
+/**
+ * La evaluación debe ser una del plan; su nombre y ponderación se toman del plan.
+ * Devuelve los datos normalizados que se guardarán.
+ */
+function aplicarPlan(datos) {
+  const evaluacion = buscarEvaluacion(datos.nombreEvaluacion);
+  if (!evaluacion) {
+    const nombres = PLAN_EVALUACION.map(e => `${e.nombre} (${e.ponderacion} %)`).join(', ');
+    throw new ReglaNegocioError(`La evaluación debe ser una del plan del curso: ${nombres}.`);
+  }
+  return { ...datos, nombreEvaluacion: evaluacion.nombre, ponderacion: evaluacion.ponderacion };
+}
+
 /** Reglas al registrar o editar una nota. */
-async function validarReglasNota(usuario, { idCurso, idAlumno, ponderacion }, idNota = 0) {
+async function validarReglasNota(usuario, { idCurso, idAlumno, ponderacion, nombreEvaluacion }, idNota = 0) {
   await verificarAccesoCurso(usuario, idCurso);
 
   if (!(await alumnoLlevaCurso(idAlumno, idCurso))) {
     throw new ReglaNegocioError('El alumno no está matriculado en la sección de este curso.');
+  }
+
+  if (await notaRepository.evaluacionRegistrada(idAlumno, idCurso, nombreEvaluacion, idNota)) {
+    throw new ReglaNegocioError(`"${nombreEvaluacion}" ya está calificada para este alumno. Edita la nota existente.`);
   }
 
   const { total, pesos } = await notaRepository.resumenAlumnoCurso(idAlumno, idCurso, idNota);
@@ -78,6 +107,9 @@ async function validarReglasNota(usuario, { idCurso, idAlumno, ponderacion }, id
 }
 
 export const notasRouter = Router();
+
+// GET /api/notas/plan → evaluaciones que tiene todo curso (nombre y ponderación)
+notasRouter.get('/plan', (_req, res) => res.json(PLAN_EVALUACION));
 
 // GET /api/notas/mis-notas → ALUMNO: sus cursos con notas, promedio por curso y promedio general
 notasRouter.get('/mis-notas', permitirRoles('ALUMNO'), asyncHandler(async (req, res) => {
@@ -129,7 +161,7 @@ notasRouter.get('/:id', asyncHandler(async (req, res) => {
 
 // POST /api/notas (DOCENTE del curso o ADMIN)
 notasRouter.post('/', permitirRoles('ADMIN', 'DOCENTE'), validarCuerpo(esquemaNota, { parcial: false }), asyncHandler(async (req, res) => {
-  const datos = { ...req.body, idCurso: Number(req.body.idCurso), idAlumno: Number(req.body.idAlumno) };
+  const datos = aplicarPlan({ ...req.body, idCurso: Number(req.body.idCurso), idAlumno: Number(req.body.idAlumno) });
   await validarReglasNota(req.usuario, datos);
   const id = await notaRepository.crear(datos);
   res.status(201).json(await notaRepository.obtener(id));
@@ -141,15 +173,18 @@ notasRouter.put('/:id', permitirRoles('ADMIN', 'DOCENTE'), validarCuerpo(esquema
   const actual = await notaRepository.obtener(id);
   if (!actual) throw new NoEncontradoError('La nota');
 
+  // La evaluación (y por lo tanto su ponderación) sale del plan; normalmente solo cambia la calificación
+  const plan = aplicarPlan({ nombreEvaluacion: req.body.nombreEvaluacion ?? actual.nombreEvaluacion });
   const cambios = {
-    nombreEvaluacion: req.body.nombreEvaluacion,
+    nombreEvaluacion: plan.nombreEvaluacion,
     calificacion: req.body.calificacion,
-    ponderacion: req.body.ponderacion
+    ponderacion: plan.ponderacion
   };
   await validarReglasNota(req.usuario, {
     idCurso: actual.idCurso,
     idAlumno: actual.idAlumno,
-    ponderacion: cambios.ponderacion ?? actual.ponderacion
+    nombreEvaluacion: cambios.nombreEvaluacion,
+    ponderacion: cambios.ponderacion
   }, id);
 
   await notaRepository.actualizar(id, cambios);

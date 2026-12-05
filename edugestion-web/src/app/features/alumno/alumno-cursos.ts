@@ -23,7 +23,8 @@ import { SHARED } from '../../shared';
                 <h2 class="h6 fw-bold">{{ c.nombre }}</h2>
                 <p class="small text-secondary mb-3"><i class="bi bi-person-workspace me-1"></i>{{ c.docentes ?? 'Docente por asignar' }}</p>
                 <div class="d-flex justify-content-between align-items-end">
-                  <span class="small text-secondary">{{ c.notas.length }} de 3 evaluaciones</span>
+                  <span class="small text-secondary">{{ 3 - c.pendientes }} de 3 evaluaciones calificadas
+                    @if (c.pendientes) { <span class="d-block text-warning-emphasis"><i class="bi bi-hourglass-split me-1"></i>{{ c.pendientes }} pendiente(s)</span> }</span>
                   <span class="fs-4" [appNotaColor]="c.promedio">{{ c.promedio | calificacion }}</span>
                 </div>
               </div>

@@ -1,4 +1,3 @@
-import { DatePipe } from '@angular/common';
 import { Component, OnInit, computed, inject, input, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { forkJoin } from 'rxjs';
@@ -9,7 +8,7 @@ import { SHARED } from '../../shared';
 /** /app/alumno/cursos/:id → datos del curso y las notas del alumno en él. */
 @Component({
   selector: 'app-alumno-curso-detalle',
-  imports: [...SHARED, DatePipe],
+  imports: [...SHARED],
   template: `
     @if (curso(); as c) {
       <app-encabezado-pagina [titulo]="c.nombre" [subtitulo]="c.nombreSeccion + ' · ' + c.periodoAcademico" icono="bi-journal-text"
@@ -31,11 +30,16 @@ import { SHARED } from '../../shared';
               <h2 class="h6 fw-bold mb-3">Mis notas</h2>
               @if (detalle(); as d) {
                 <table class="table align-middle">
-                  <thead><tr><th>Evaluación</th><th>Registrada</th><th class="text-end">Peso</th><th class="text-end">Nota</th></tr></thead>
+                  <thead><tr><th>Evaluación</th><th>Estado</th><th class="text-end">Peso</th><th class="text-end">Nota</th></tr></thead>
                   <tbody>
-                    @for (n of d.notas; track n.idNota) {
-                      <tr><td>{{ n.nombreEvaluacion }}</td><td class="small text-secondary">{{ n.fechaRegistro | date: 'dd/MM/yyyy' }}</td><td class="text-end">{{ n.ponderacion }}%</td><td class="text-end fs-5"><span [appNotaColor]="n.calificacion">{{ n.calificacion | calificacion }}</span></td></tr>
-                    } @empty { <tr><td colspan="4" class="text-secondary">Tu docente aún no registra evaluaciones.</td></tr> }
+                    @for (ev of d.evaluaciones; track ev.orden) {
+                      <tr>
+                        <td>{{ ev.nombre }}</td>
+                        <td>@if (ev.estado === 'CALIFICADA') { <span class="badge text-bg-success"><i class="bi bi-check2 me-1"></i>Calificada</span> } @else { <span class="badge text-bg-warning"><i class="bi bi-hourglass-split me-1"></i>Pendiente</span> }</td>
+                        <td class="text-end">{{ ev.ponderacion }}%</td>
+                        <td class="text-end fs-5">@if (ev.estado === 'CALIFICADA') { <span [appNotaColor]="ev.calificacion">{{ ev.calificacion | calificacion }}</span> } @else { <span class="text-secondary">—</span> }</td>
+                      </tr>
+                    }
                   </tbody>
                 </table>
                 <div class="d-flex justify-content-between align-items-center p-3 rounded-3 bg-light">

@@ -4,6 +4,7 @@ import { TestBed } from '@angular/core/testing';
 import { ActivatedRouteSnapshot, Router, RouterStateSnapshot, UrlTree, provideRouter } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { CLAVE_SESION } from './config/api.config';
+import { MAX_NOTAS, PLAN_EVALUACION } from './models';
 import { authGuard } from './guards/auth.guard';
 import { loginGuard } from './guards/login.guard';
 import { roleGuard } from './guards/role.guard';
@@ -169,5 +170,13 @@ describe('CrudService (servicios por entidad)', () => {
     expect(http.expectOne(r => r.method === 'PUT').request.url).toBe(`${API}/cursos/5`);
     expect(http.expectOne(r => r.method === 'DELETE').request.url).toBe(`${API}/cursos/5`);
     expect(http.expectOne(`${API}/cursos/5/alumnos`).request.method).toBe('GET');
+  });
+});
+
+describe('Plan de evaluación', () => {
+  it('tiene 3 evaluaciones (parcial 1, parcial 2 y final) que suman 100 %', () => {
+    expect(PLAN_EVALUACION.length).toBe(MAX_NOTAS);
+    expect(PLAN_EVALUACION.map(e => e.nombre)).toEqual(['Evaluación parcial 1', 'Evaluación parcial 2', 'Evaluación final']);
+    expect(PLAN_EVALUACION.reduce((s, e) => s + e.ponderacion, 0)).toBe(100);
   });
 });

@@ -45,7 +45,7 @@ npm install
 npm test
 ```
 
-Ejecuta **30 pruebas funcionales** (node:test + supertest). Usan una base de datos aparte, `edugestion_test`, que se crea sola. Cubren el login, el token expirado o inválido, los permisos por rol, el CRUD de usuarios y cursos, las reglas de notas (máximo 3 y suma de ponderaciones de hasta 100 %), las matrículas duplicadas y las rutas 404.
+Ejecuta **32 pruebas funcionales** (node:test + supertest). Usan una base de datos aparte, `edugestion_test`, que se crea sola. Cubren el login, el token expirado o inválido, los permisos por rol, el CRUD de usuarios y cursos, las reglas de notas (plan de 3 evaluaciones, evaluaciones pendientes, máximo 3 notas y ponderaciones que suman 100 %), las matrículas duplicadas y las rutas 404.
 
 ## Estructura
 
@@ -93,8 +93,9 @@ Todas las rutas, salvo `/auth/login` y `/salud`, requieren la cabecera `Authoriz
 | GET, POST, PUT, DELETE | `/api/matriculas[/:id]` | ADMIN | Valida la capacidad de la sección y evita duplicados |
 | GET, POST, PUT, DELETE | `/api/asignaciones[/:id]` | ADMIN | Docente ↔ curso |
 | GET | `/api/notas?idCurso=&idAlumno=` | todos* | Filtrado según el rol |
-| GET | `/api/notas/mis-notas` | ALUMNO | Notas, promedio por curso y promedio general |
-| POST, PUT, DELETE | `/api/notas[/:id]` | ADMIN, DOCENTE del curso | Máximo 3 notas por alumno y curso; ponderaciones de hasta 100 % |
+| GET | `/api/notas/mis-notas` | ALUMNO | Notas, evaluaciones pendientes, promedio por curso y promedio general |
+| GET | `/api/notas/plan` | todos | Plan de evaluación: parcial 1 (30 %), parcial 2 (30 %) y final (40 %) |
+| POST, PUT, DELETE | `/api/notas[/:id]` | ADMIN, DOCENTE del curso | Solo evaluaciones del plan; cada una se califica una vez (máximo 3 por alumno y curso) |
 
 ### Formato de error
 
@@ -110,3 +111,15 @@ Todas las rutas, salvo `/auth/login` y `/salud`, requieren la cabecera `Authoriz
 | 404 | `NO_ENCONTRADO`, `RUTA_NO_ENCONTRADA` |
 | 409 | `DUPLICADO`, `EN_USO` |
 | 422 | `REGLA_NEGOCIO` |
+
+## Plan de evaluación
+
+Cada curso evalúa a sus alumnos con 3 evaluaciones fijas (`src/shared/plan-evaluacion.js`):
+
+| Evaluación | Ponderación |
+|---|---|
+| Evaluación parcial 1 | 30 % |
+| Evaluación parcial 2 | 30 % |
+| Evaluación final | 40 % |
+
+Todo alumno matriculado, incluso uno recién creado, tiene las 3. Las que todavía no tienen nota en `nota_curso` se devuelven con estado `PENDIENTE` (en `GET /api/cursos/:id/alumnos`, `GET /api/notas/mis-notas` y la ficha del alumno), y el dashboard del docente muestra cuántas evaluaciones le faltan calificar. No se usan tablas adicionales.

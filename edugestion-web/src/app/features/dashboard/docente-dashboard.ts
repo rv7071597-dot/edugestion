@@ -17,7 +17,7 @@ import { SHARED } from '../../shared';
       <div class="row g-3 mb-4">
         <div class="col-md-4"><app-tarjeta-indicador titulo="Cursos asignados" [valor]="d.totales.cursos" icono="bi-journal-bookmark" accion="Ver mis cursos" (seleccionar)="ir('/app/docente/cursos')" /></div>
         <div class="col-md-4"><app-tarjeta-indicador titulo="Alumnos a cargo" [valor]="d.totales.alumnos" icono="bi-people" color="success" accion="Ver mis alumnos" (seleccionar)="ir('/app/docente/alumnos')" /></div>
-        <div class="col-md-4"><app-tarjeta-indicador titulo="Alumnos con notas pendientes" [valor]="d.totales.notasPendientes" icono="bi-hourglass-split" color="warning" detalle="Con menos de 3 evaluaciones" /></div>
+        <div class="col-md-4"><app-tarjeta-indicador titulo="Evaluaciones por calificar" [valor]="d.totales.evaluacionesPendientes" icono="bi-hourglass-split" color="warning" [detalle]="d.totales.notasPendientes + ' alumno(s) con evaluaciones pendientes'" /></div>
       </div>
 
       <h2 class="h5 fw-bold mb-3">Mis cursos</h2>
@@ -33,8 +33,10 @@ import { SHARED } from '../../shared';
                   <span class="text-success"><i class="bi bi-check-circle me-1"></i>{{ c.aprobados }}</span>
                   <span class="text-danger"><i class="bi bi-x-circle me-1"></i>{{ c.desaprobados }}</span>
                 </div>
-                @if (c.notasPendientes) {
-                  <div class="alert alert-warning py-1 px-2 small mb-3">{{ c.notasPendientes }} alumno(s) con notas pendientes</div>
+                @if (c.evaluacionesPendientes) {
+                  <div class="alert alert-warning py-1 px-2 small mb-3"><i class="bi bi-hourglass-split me-1"></i>{{ c.evaluacionesPendientes }} evaluación(es) pendiente(s) de calificar · {{ c.notasPendientes }} alumno(s)</div>
+                } @else if (c.alumnos) {
+                  <div class="alert alert-success py-1 px-2 small mb-3"><i class="bi bi-check2-all me-1"></i>Todas las evaluaciones calificadas</div>
                 }
                 <a [routerLink]="['/app/docente/cursos', c.idCurso]" class="btn btn-sm btn-primary"><i class="bi bi-pencil-square me-1"></i>Registrar notas</a>
               </div>

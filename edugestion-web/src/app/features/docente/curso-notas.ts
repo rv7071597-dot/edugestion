@@ -2,16 +2,17 @@ import { Component, OnInit, computed, inject, input, signal } from '@angular/cor
 import { FormBuilder, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
 import { forkJoin } from 'rxjs';
-import { AlumnoConNotas, ApiError, Curso, MAX_NOTAS, Nota } from '../../core/models';
+import { AlumnoConNotas, ApiError, Curso, EvaluacionEstado, MAX_NOTAS, Nota } from '../../core/models';
 import { ConfirmacionService } from '../../core/services/confirmacion.service';
 import { CursoService, NotaService } from '../../core/services/entidades.service';
 import { NotificacionService } from '../../core/services/notificacion.service';
-import { EduValidators, SHARED } from '../../shared';
+import { SHARED } from '../../shared';
 import { aplicarErroresApi } from '../../shared/utils/errores-formulario';
 
 /**
  * /app/docente/cursos/:id → alumnos del curso y registro de notas.
- * Regla del modelo: máximo 3 evaluaciones por alumno; el promedio es ponderado.
+ * Cada alumno tiene las 3 evaluaciones del plan (parcial 1, parcial 2 y final):
+ * las que no tienen nota aparecen como "Pendiente" y el docente las califica.
  */
 @Component({
   selector: 'app-curso-notas',
@@ -31,26 +32,16 @@ export class CursoNotas implements OnInit {
   protected readonly curso = signal<Curso | null>(null);
   protected readonly alumnos = signal<AlumnoConNotas[] | null>(null);
 
-  /** Formulario del modal (alumno elegido y nota que se edita). */
+  /** Modal: alumno y evaluación del plan que se califica (nueva o ya calificada). */
   protected readonly alumnoActivo = signal<AlumnoConNotas | null>(null);
+  protected readonly evaluacionActiva = signal<EvaluacionEstado | null>(null);
   protected readonly notaActiva = signal<Nota | null>(null);
   protected readonly guardando = signal(false);
   protected readonly errorForm = signal('');
 
-  protected readonly evaluaciones = ['Evaluación parcial 1', 'Evaluación parcial 2', 'Evaluación final'];
-  protected readonly ponderacionDisponible = computed(() => {
-    const alumno = this.alumnoActivo();
-    if (!alumno) return 100;
-    const usada = alumno.notas
-      .filter(n => n.idNota !== this.notaActiva()?.idNota)
-      .reduce((s, n) => s + Number(n.ponderacion), 0);
-    return 100 - usada;
-  });
-
+  /** Solo se escribe la calificación: el nombre y la ponderación vienen del plan. */
   protected readonly form = inject(FormBuilder).nonNullable.group({
-    nombreEvaluacion: ['', [Validators.required, Validators.minLength(3), Validators.maxLength(100)]],
-    calificacion: [0, [Validators.required, Validators.min(0), Validators.max(20)]],
-    ponderacion: [30, [Validators.required, Validators.min(1), EduValidators.ponderacionDisponible(() => this.ponderacionDisponible())]]
+    calificacion: [0, [Validators.required, Validators.min(0), Validators.max(20)]]
   });
 
   protected readonly resumen = computed(() => {
@@ -58,7 +49,8 @@ export class CursoNotas implements OnInit {
     return {
       aprobados: lista.filter(a => a.estadoAcademico === 'APROBADO').length,
       desaprobados: lista.filter(a => a.estadoAcademico === 'DESAPROBADO').length,
-      pendientes: lista.filter(a => a.notas.length < MAX_NOTAS).length
+      pendientes: lista.reduce((s, a) => s + a.pendientes, 0),
+      alumnosPendientes: lista.filter(a => a.pendientes > 0).length
     };
   });
 
@@ -78,43 +70,43 @@ export class CursoNotas implements OnInit {
     });
   }
 
-  abrirNueva(alumno: AlumnoConNotas): void {
+  /** Abre el modal para calificar una evaluación pendiente o editar una ya calificada. */
+  abrirEvaluacion(alumno: AlumnoConNotas, evaluacion: EvaluacionEstado): void {
+    const nota = alumno.notas.find(n => n.idNota === evaluacion.idNota) ?? null;
     this.alumnoActivo.set(alumno);
-    this.notaActiva.set(null);
-    const siguiente = this.evaluaciones.find(e => !alumno.notas.some(n => n.nombreEvaluacion === e)) ?? '';
-    this.form.reset({ nombreEvaluacion: siguiente, calificacion: 0, ponderacion: Math.min(siguiente === 'Evaluación final' ? 40 : 30, this.ponderacionDisponible()) });
-    this.errorForm.set('');
-  }
-
-  abrirEdicion(alumno: AlumnoConNotas, nota: Nota): void {
-    this.alumnoActivo.set(alumno);
+    this.evaluacionActiva.set(evaluacion);
     this.notaActiva.set(nota);
-    this.form.reset({ nombreEvaluacion: nota.nombreEvaluacion, calificacion: nota.calificacion, ponderacion: nota.ponderacion });
+    this.form.reset({ calificacion: nota ? Number(nota.calificacion) : 0 });
     this.errorForm.set('');
   }
 
   cerrar(): void {
     this.alumnoActivo.set(null);
+    this.evaluacionActiva.set(null);
     this.notaActiva.set(null);
     this.guardando.set(false);
   }
 
   guardar(): void {
     const alumno = this.alumnoActivo();
-    if (!alumno) return;
-    this.form.controls.ponderacion.updateValueAndValidity();
+    const evaluacion = this.evaluacionActiva();
+    if (!alumno || !evaluacion) return;
     if (this.form.invalid) { this.form.markAllAsTouched(); return; }
 
-    const v = this.form.getRawValue();
+    const datos = {
+      nombreEvaluacion: evaluacion.nombre,
+      calificacion: this.form.getRawValue().calificacion,
+      ponderacion: evaluacion.ponderacion
+    };
     const nota = this.notaActiva();
     this.guardando.set(true);
     const peticion = nota
-      ? this.notas.actualizar(nota.idNota, v)
-      : this.notas.crear({ ...v, idCurso: Number(this.id()), idAlumno: alumno.idAlumno });
+      ? this.notas.actualizar(nota.idNota, datos)
+      : this.notas.crear({ ...datos, idCurso: Number(this.id()), idAlumno: alumno.idAlumno });
 
     peticion.subscribe({
       next: () => {
-        this.notificacion.exito(`Nota de ${alumno.nombre} ${nota ? 'actualizada' : 'registrada'}.`, 'Notas');
+        this.notificacion.exito(`${evaluacion.nombre} de ${alumno.nombre} ${nota ? 'actualizada' : 'calificada'}.`, 'Notas');
         this.cerrar();
         this.cargar();
       },

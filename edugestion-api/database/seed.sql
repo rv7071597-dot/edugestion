@@ -86,6 +86,6 @@ INSERT INTO nota_curso (id_curso, id_alumno, nombre_evaluacion, calificacion, po
   (1, 4, 'Evaluación parcial 1', 9.50,  30), (1, 4, 'Evaluación parcial 2', 11.00, 30), (1, 4, 'Evaluación final', 10.00, 40),
   (2, 1, 'Evaluación parcial 1', 15.00, 30), (2, 1, 'Evaluación parcial 2', 13.50, 30),
   (2, 3, 'Evaluación parcial 1', 16.00, 30),
-  (3, 1, 'Evaluación parcial 1', 14.00, 50),
+  (3, 1, 'Evaluación parcial 1', 14.00, 30),
   (4, 6, 'Evaluación parcial 1', 15.50, 30), (4, 7, 'Evaluación parcial 1', 13.00, 30),
-  (5, 6, 'Evaluación parcial 1', 18.00, 40);
+  (5, 6, 'Evaluación parcial 1', 18.00, 30);

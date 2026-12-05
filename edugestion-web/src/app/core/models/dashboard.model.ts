@@ -10,16 +10,16 @@ export interface DashboardAdmin {
 
 export interface DashboardDocente {
   rol: 'DOCENTE';
-  totales: { cursos: number; alumnos: number; notasPendientes: number };
-  cursos: { idCurso: number; nombre: string; seccion: string; alumnos: number; notasPendientes: number; aprobados: number; desaprobados: number }[];
+  totales: { cursos: number; alumnos: number; notasPendientes: number; evaluacionesPendientes: number };
+  cursos: { idCurso: number; nombre: string; seccion: string; alumnos: number; notasPendientes: number; evaluacionesPendientes: number; aprobados: number; desaprobados: number }[];
 }
 
 export interface DashboardAlumno {
   rol: 'ALUMNO';
-  totales: { cursos: number; notas: number; aprobados: number };
+  totales: { cursos: number; notas: number; aprobados: number; evaluacionesPendientes: number };
   promedioGeneral: number | null;
   notaMinima: number;
-  cursos: { idCurso: number; nombre: string; nombreSeccion: string; docentes: string | null; promedio: number | null; estadoAcademico: EstadoAcademico; totalNotas: number }[];
+  cursos: { idCurso: number; nombre: string; nombreSeccion: string; docentes: string | null; promedio: number | null; estadoAcademico: EstadoAcademico; totalNotas: number; pendientes: number }[];
 }
 
 export type Dashboard = DashboardAdmin | DashboardDocente | DashboardAlumno;

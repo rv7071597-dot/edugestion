@@ -16,6 +16,27 @@ export interface Nota {
   alumno?: string;
 }
 
+/** Evaluación del plan del curso (GET /notas/plan): todo alumno tiene estas 3. */
+export interface EvaluacionPlan {
+  orden: number;
+  nombre: string;
+  ponderacion: number;
+}
+
+/** Plan de evaluación de todo curso (el mismo que valida la API). */
+export const PLAN_EVALUACION: readonly EvaluacionPlan[] = [
+  { orden: 1, nombre: 'Evaluación parcial 1', ponderacion: 30 },
+  { orden: 2, nombre: 'Evaluación parcial 2', ponderacion: 30 },
+  { orden: 3, nombre: 'Evaluación final', ponderacion: 40 }
+];
+
+/** Evaluación del plan con su estado para un alumno: calificada o pendiente de calificar. */
+export interface EvaluacionEstado extends EvaluacionPlan {
+  estado: 'CALIFICADA' | 'PENDIENTE';
+  idNota: number | null;
+  calificacion: number | null;
+}
+
 export interface NotaForm {
   idCurso: number;
   idAlumno: number;
@@ -33,6 +54,8 @@ export interface AlumnoConNotas {
   email: string;
   telefono: string | null;
   notas: Nota[];
+  evaluaciones: EvaluacionEstado[];
+  pendientes: number;
   promedio: number | null;
   estadoAcademico: EstadoAcademico;
 }
@@ -45,6 +68,8 @@ export interface CursoConNotas {
   periodoAcademico: string;
   docentes: string | null;
   notas: Nota[];
+  evaluaciones: EvaluacionEstado[];
+  pendientes: number;
   promedio: number | null;
   estadoAcademico: EstadoAcademico;
 }

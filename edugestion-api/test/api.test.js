@@ -182,19 +182,39 @@ describe('CRUD de cursos (ADMIN)', () => {
 });
 
 describe('Notas (máximo 3 por alumno y curso, promedio ponderado)', () => {
-  it('DOCENTE no puede registrar una 4.ª nota → 422', async () => {
-    const res = await request(app).post('/api/notas').set(conToken('DOCENTE')).send({ idCurso: 1, idAlumno: 1, nombreEvaluacion: 'Extra', calificacion: 15, ponderacion: 10 });
+  it('solo se aceptan las 3 evaluaciones del plan → 422', async () => {
+    const res = await request(app).post('/api/notas').set(conToken('DOCENTE')).send({ idCurso: 1, idAlumno: 2, nombreEvaluacion: 'Extra', calificacion: 15, ponderacion: 10 });
     assert.equal(res.status, 422);
-    assert.match(res.body.mensaje, /máximo/);
+    assert.match(res.body.mensaje, /plan del curso/);
   });
 
-  it('las ponderaciones no pueden superar 100 % → 422', async () => {
-    const res = await request(app).post('/api/notas').set(conToken('DOCENTE')).send({ idCurso: 1, idAlumno: 2, nombreEvaluacion: 'Final', calificacion: 15, ponderacion: 50 });
+  it('una evaluación ya calificada no se registra dos veces (máximo 3 notas) → 422', async () => {
+    const res = await request(app).post('/api/notas').set(conToken('DOCENTE')).send({ idCurso: 1, idAlumno: 1, nombreEvaluacion: 'Evaluación final', calificacion: 15 });
     assert.equal(res.status, 422);
+    assert.match(res.body.mensaje, /ya está calificada/);
+  });
+
+  it('la ponderación la fija el plan (final = 40 %) y la suma no pasa de 100 %', async () => {
+    const res = await request(app).post('/api/notas').set(conToken('DOCENTE')).send({ idCurso: 1, idAlumno: 2, nombreEvaluacion: 'evaluación final', calificacion: 15, ponderacion: 50 });
+    assert.equal(res.status, 201);
+    assert.equal(res.body.nombreEvaluacion, 'Evaluación final');
+    assert.equal(res.body.ponderacion, 40);
+    await request(app).delete(`/api/notas/${res.body.idNota}`).set(conToken('DOCENTE'));
+  });
+
+  it('cada alumno del curso trae sus 3 evaluaciones con estado CALIFICADA o PENDIENTE', async () => {
+    const res = await request(app).get('/api/cursos/1/alumnos').set(conToken('DOCENTE'));
+    const bruno = res.body.find(a => a.idAlumno === 2);
+    const elena = res.body.find(a => a.idAlumno === 5);
+    assert.deepEqual(bruno.evaluaciones.map(e => e.estado), ['CALIFICADA', 'CALIFICADA', 'PENDIENTE']);
+    assert.equal(bruno.pendientes, 1);
+    assert.equal(elena.pendientes, 3); // alumno sin notas: las 3 pendientes
+    const plan = await request(app).get('/api/notas/plan').set(conToken('DOCENTE'));
+    assert.deepEqual(plan.body.map(e => e.ponderacion), [30, 30, 40]);
   });
 
   it('DOCENTE registra, edita y elimina una nota de su curso', async () => {
-    const creada = await request(app).post('/api/notas').set(conToken('DOCENTE')).send({ idCurso: 1, idAlumno: 5, nombreEvaluacion: 'Evaluación parcial 1', calificacion: 14, ponderacion: 30 });
+    const creada = await request(app).post('/api/notas').set(conToken('DOCENTE')).send({ idCurso: 1, idAlumno: 5, nombreEvaluacion: 'Evaluación parcial 1', calificacion: 14 });
     assert.equal(creada.status, 201);
     const editada = await request(app).put(`/api/notas/${creada.body.idNota}`).set(conToken('DOCENTE')).send({ calificacion: 16.5 });
     assert.equal(editada.body.calificacion, 16.5);

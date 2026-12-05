@@ -55,6 +55,7 @@ async function resumenDocente(idDocente) {
       seccion: curso.nombreSeccion,
       alumnos: alumnos.length,
       notasPendientes: alumnos.filter(a => a.notas.length < MAX_NOTAS_POR_CURSO).length,
+      evaluacionesPendientes: alumnos.reduce((s, a) => s + a.pendientes, 0),
       aprobados: alumnos.filter(a => a.estadoAcademico === 'APROBADO').length,
       desaprobados: alumnos.filter(a => a.estadoAcademico === 'DESAPROBADO').length
     });
@@ -64,7 +65,8 @@ async function resumenDocente(idDocente) {
     totales: {
       cursos: cursos.length,
       alumnos: detalle.reduce((s, c) => s + c.alumnos, 0),
-      notasPendientes: detalle.reduce((s, c) => s + c.notasPendientes, 0)
+      notasPendientes: detalle.reduce((s, c) => s + c.notasPendientes, 0),
+      evaluacionesPendientes: detalle.reduce((s, c) => s + c.evaluacionesPendientes, 0)
     },
     cursos: detalle
   };
@@ -78,11 +80,12 @@ async function resumenAlumno(idAlumno) {
     totales: {
       cursos: cursos.length,
       notas: cursos.reduce((s, c) => s + c.notas.length, 0),
-      aprobados: cursos.filter(c => c.estadoAcademico === 'APROBADO').length
+      aprobados: cursos.filter(c => c.estadoAcademico === 'APROBADO').length,
+      evaluacionesPendientes: cursos.reduce((s, c) => s + c.pendientes, 0)
     },
     promedioGeneral: promedios.length ? Math.round((promedios.reduce((a, b) => a + b, 0) / promedios.length) * 100) / 100 : null,
     notaMinima: config.notaMinima,
-    cursos: cursos.map(({ notas, ...curso }) => ({ ...curso, totalNotas: notas.length }))
+    cursos: cursos.map(({ notas, evaluaciones, ...curso }) => ({ ...curso, totalNotas: notas.length }))
   };
 }
 

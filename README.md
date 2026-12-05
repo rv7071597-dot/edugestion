@@ -31,8 +31,8 @@ Ver la tabla de credenciales en [`edugestion-api/README.md`](edugestion-api/READ
 
 ## Pruebas
 
-- API: `cd edugestion-api && npm test` (30 pruebas con node:test + supertest)
-- Angular: `cd edugestion-web && npm test` (18 pruebas con Vitest)
+- API: `cd edugestion-api && npm test` (32 pruebas con node:test + supertest)
+- Angular: `cd edugestion-web && npm test` (19 pruebas con Vitest)
 
 ## Integrantes
 
