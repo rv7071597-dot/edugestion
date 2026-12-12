@@ -12,10 +12,10 @@ import { SHARED } from '../../shared';
   selector: 'app-perfil',
   imports: [...SHARED, DatePipe, JsonPipe],
   template: `
-    <app-encabezado-pagina titulo="Mi perfil" subtitulo="Tus datos y la información de tu sesión" icono="bi-person-circle"
+    <app-encabezado-pagina titulo="Mi perfil" [subtitulo]="esAdmin() ? 'Tus datos y la información de tu sesión' : 'Tus datos personales'" icono="bi-person-circle"
                            [migas]="[{ texto: 'Inicio', ruta: '/app/dashboard' }, { texto: 'Mi perfil' }]" />
     <div class="row g-3">
-      <div class="col-lg-5">
+      <div [class]="esAdmin() ? 'col-lg-5' : 'col-lg-6 col-xl-5'">
         <div class="card border-0 shadow-sm h-100">
           <div class="card-body text-center p-4">
             @if (perfil(); as p) {
@@ -34,7 +34,8 @@ import { SHARED } from '../../shared';
           </div>
         </div>
       </div>
-      <div class="col-lg-7">
+      <!-- Detalle del token JWT: solo visible para el administrador -->
+      <div class="col-lg-7" *appTieneRol="['ADMIN']">
         <div class="card border-0 shadow-sm h-100">
           <div class="card-body p-4">
             <h2 class="h6 fw-bold mb-3"><i class="bi bi-shield-lock me-2"></i>Sesión (token JWT)</h2>
@@ -56,6 +57,7 @@ import { SHARED } from '../../shared';
 })
 export class Perfil {
   protected readonly auth = inject(AuthService);
+  protected readonly esAdmin = computed(() => this.auth.rol() === 'ADMIN');
   protected readonly perfil = toSignal(inject(HttpClient).get<UsuarioSesion>(`${inject(API_URL)}/auth/perfil`));
   protected readonly payload = computed(() => {
     const token = this.auth.token();
