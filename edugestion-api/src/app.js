@@ -1,6 +1,8 @@
 import cors from 'cors';
 import express from 'express';
+import swaggerUi from 'swagger-ui-express';
 import { config } from './config/env.js';
+import { openapi } from './docs/openapi.js';
 import { verificarToken } from './middlewares/auth.middleware.js';
 import { manejadorErrores, rutaNoEncontrada } from './middlewares/error.middleware.js';
 import { alumnosRouter } from './modules/alumnos/alumnos.module.js';
@@ -23,6 +25,13 @@ app.use(express.json({ limit: '1mb' }));
 // Rutas públicas
 app.get('/api/salud', (_req, res) => res.json({ estado: 'ok', servicio: 'EduGestión API', fecha: new Date().toISOString() }));
 app.use('/api/auth', authRouter);
+
+// Documentación interactiva (Swagger UI): http://localhost:3000/api/docs
+app.get('/api/docs.json', (_req, res) => res.json(openapi));
+app.use('/api/docs', swaggerUi.serve, swaggerUi.setup(openapi, {
+  customSiteTitle: 'EduGestión API · Swagger',
+  swaggerOptions: { persistAuthorization: true, docExpansion: 'none' }
+}));
 
 // A partir de aquí, todas las rutas requieren un token JWT válido
 const api = express.Router();

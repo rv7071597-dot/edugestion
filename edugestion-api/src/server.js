@@ -12,4 +12,5 @@ try {
 
 app.listen(config.port, () => {
   console.log(`✔ EduGestión API escuchando en http://localhost:${config.port}/api`);
+  console.log(`✔ Swagger (documentación): http://localhost:${config.port}/api/docs`);
 });

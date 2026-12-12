@@ -39,6 +39,16 @@ npm install
 | Alumno | ana.torres@edugestion.pe | Alumno123* |
 | Alumno inactivo (no puede ingresar) | hugo.espinoza@edugestion.pe | Alumno123* |
 
+
+## Documentación con Swagger
+
+Con la API encendida (`npm start`), abre **http://localhost:3000/api/docs**. Ahí están los 46 endpoints con sus datos de entrada, respuestas y códigos de error, y se pueden probar desde el navegador:
+
+1. En **Auth → POST /auth/login** pulsa **Try it out → Execute** (ya trae el usuario administrador) y copia el `token` de la respuesta.
+2. Pulsa **Authorize**, pega el token y confirma.
+3. Prueba cualquier endpoint: todas las peticiones llevan `Authorization: Bearer <token>`.
+
+La especificación OpenAPI 3 está en `src/docs/openapi.js` y también se puede descargar en `http://localhost:3000/api/docs.json`.
 ## Pruebas
 
 ```bash

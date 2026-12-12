@@ -16,7 +16,7 @@ Trabajo final de **Desarrollo de Interfaces 3** (IDAT): API REST con Node.js + E
    cp .env.example .env      # ajustar usuario/clave de MySQL si es necesario
    npm install
    npm run db:init           # crea la BD edugestion con datos de prueba
-   npm start                 # http://localhost:3000/api
+   npm start                 # http://localhost:3000/api  ·  Swagger: http://localhost:3000/api/docs
    ```
 3. **Angular**
    ```bash
